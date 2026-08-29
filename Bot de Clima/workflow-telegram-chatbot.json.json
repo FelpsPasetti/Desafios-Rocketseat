@@ -1,0 +1,307 @@
+{
+  "name": "Bot_Clima_Cidades_Brasil",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "2c63a340-a62d-4ab9-a091-88a7ab8e1a06",
+      "name": "Telegram Trigger",
+      "webhookId": "423c6231-a253-4cc3-8f61-bdfc3264689d",
+      "credentials": {
+        "telegramApi": {
+          "id": "PO9o5YKbiKk3ypqh",
+          "name": "Telegram account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "98362eea-06df-41a8-8cca-ab8caa437713",
+              "name": "cidade",
+              "value": "=   {{ $json.message.text.trim().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '') }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        208,
+        0
+      ],
+      "id": "d6b804b2-aab0-45b2-8fed-747fd153579a",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "url": "https://api.openweathermap.org/data/2.5/weather",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpQueryAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "q",
+              "value": "=   {{ $json.cidade }}"
+            },
+            {
+              "name": "units",
+              "value": "metric"
+            },
+            {
+              "name": "lang",
+              "value": "pt_br"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        416,
+        0
+      ],
+      "id": "9af4dae5-5ece-4e22-b856-d3207fc04667",
+      "name": "HTTP Request",
+      "retryOnFail": true,
+      "credentials": {
+        "httpQueryAuth": {
+          "id": "aSF8SfnfryYGLz13",
+          "name": "Query Auth account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "41e648ff-71d9-43ef-9503-fdd32a858543",
+              "leftValue": "={{ $json.cod }}",
+              "rightValue": 200,
+              "operator": {
+                "type": "number",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        624,
+        0
+      ],
+      "id": "199420b4-402b-4601-8d0b-682a34838fe7",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "={{ $json.resposta }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1152,
+        -96
+      ],
+      "id": "5cccfaa5-3d77-40b2-ba6e-51a8c24f5d34",
+      "name": "Send a text message1",
+      "webhookId": "83b8adc8-29de-458e-b2d5-f96aeb87f347",
+      "credentials": {
+        "telegramApi": {
+          "id": "PO9o5YKbiKk3ypqh",
+          "name": "Telegram account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "945d2591-3aa6-4cbd-a1b3-87b34db0051d",
+              "name": "resposta",
+              "value": "=🌤️ Clima em {{ $json.name ?? 'cidade desconhecida' }}\n🌡️ Temperatura: {{ $json.main?.temp !== undefined ? Math.round($json.main.temp) : '?' }}°C\n🤔 Sensação térmica: {{ $json.main?.feels_like !== undefined ? Math.round($json.main.feels_like) : '?' }}°C\n💧 Umidade: {{ $json.main?.humidity ?? '?' }}%\n☁️ Condição: {{ $json.weather?.[0]?.description ?? 'não informada' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        832,
+        -96
+      ],
+      "id": "8e16718c-33b6-4e67-8d46-dcfe37d4673d",
+      "name": "Edit Fields1"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "9ae9afc1-5045-48f1-8bb7-b9478f656ebc",
+              "name": "resposta",
+              "value": "❌ Cidade não encontrada. Use o formato Cidade,UF,BR (ex.: São Paulo,SP,BR).",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        832,
+        96
+      ],
+      "id": "08dbc065-b8f9-4b8d-8206-d986789f6efb",
+      "name": "Edit Fields2"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "={{ $json.resposta }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1152,
+        112
+      ],
+      "id": "e7c70e82-a734-4d5a-ad4d-e754ec71f82b",
+      "name": "Send a text message3",
+      "webhookId": "83b8adc8-29de-458e-b2d5-f96aeb87f347",
+      "credentials": {
+        "telegramApi": {
+          "id": "PO9o5YKbiKk3ypqh",
+          "name": "Telegram account 2"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Edit Fields2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields1": {
+      "main": [
+        [
+          {
+            "node": "Send a text message1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields2": {
+      "main": [
+        [
+          {
+            "node": "Send a text message3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "cdeab599-3672-4bd5-a07f-b563596feaa2",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "e6730b9eec7749e1f779b74254252491ff4bb3adb3a4976070502ac3a4aa4135"
+  },
+  "id": "uY9vOTLPkRPVk4Wj",
+  "tags": []
+}
